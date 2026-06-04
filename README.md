@@ -79,7 +79,7 @@ L'application intègre l'API Claude d'Anthropic pour :
 
 ## 👤 Auteur
 
-**Khalid Vortex**
+**Cheikh AW**
 - 🎓 Certifié CS50 AI, Python & Web (Harvard) + The Odin Project
 - 📍 Saint-Louis, Sénégal
 - 🔗 [GitHub](https://github.com/khalidvortex)
