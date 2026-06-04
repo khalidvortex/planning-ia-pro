@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlanIA Pro — Gestion de Projet Intelligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0d14;
+    --bg2: #0f1219;
+    --surface: #151926;
+    --surface2: #1d2333;
+    --surface3: #252c42;
+    --border: rgba(255,255,255,0.06);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f2fa;
+    --muted: #858bab;
+    --muted2: #5c6280;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --accent-bg: rgba(99,102,241,0.12);
+    --violet: #a855f7;
+    --cyan: #06b6d4;
+    --green: #10d9a0;
+    --green-bg: rgba(16,217,160,0.1);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.1);
+    --red: #f43f5e;
+    --red-bg: rgba(244,63,94,0.1);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+    background-image: radial-gradient(circle at 15% 10%, rgba(99,102,241,0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(168,85,247,0.06), transparent 40%);
+  }
+
+  /* TOP NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,13,20,0.8); backdrop-filter: blur(16px);
+    position: relative; z-index: 50;
+  }
+  .logo-wrap { display: flex; align-items: center; gap: 12px; }
+  .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--violet)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; box-shadow: 0 4px 16px rgba(99,102,241,0.4); }
+  .logo-text { font-weight: 700; font-size: 18px; letter-spacing: -0.4px; }
+  .logo-text span { background: linear-gradient(135deg, var(--accent2), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-tabs { display: flex; gap: 4px; background: var(--surface); padding: 4px; border-radius: 11px; border: 1px solid var(--border); }
+  .nav-tab { padding: 7px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--muted); transition: all 0.18s; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); font-family: 'DM Mono', monospace; background: var(--green-bg); padding: 5px 11px; border-radius: 20px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--accent)); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; cursor: pointer; }
+
+  /* LAYOUT */
+  .app { display: flex; height: calc(100vh - 63px); }
+
+  /* SIDEBAR */
+  aside { width: 230px; min-width: 230px; border-right: 1px solid var(--border); padding: 20px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .side-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted2); letter-spacing: 1.2px; text-transform: uppercase; padding: 0 10px; margin: 18px 0 6px; }
+  .side-label:first-child { margin-top: 0; }
+  .side-item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; color: var(--muted); transition: all 0.15s; }
+  .side-item:hover { background: var(--surface); color: var(--text); }
+  .side-item.active { background: var(--accent-bg); color: var(--accent2); }
+  .side-item .ic { font-size: 15px; width: 18px; text-align: center; }
+  .side-item .cnt { margin-left: auto; font-size: 11px; font-family: 'DM Mono', monospace; background: var(--surface2); padding: 1px 7px; border-radius: 9px; }
+  .proj-dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* MAIN */
+  main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .view { display: none; flex: 1; overflow-y: auto; padding: 22px 28px; }
+  .view.active { display: flex; flex-direction: column; gap: 22px; }
+
+  .page-head { display: flex; align-items: center; justify-content: space-between; }
+  .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .head-actions { display: flex; gap: 8px; }
+
+  .btn { padding: 9px 16px; border-radius: var(--radius-sm); font-size: 13px; font-family: 'Sora', sans-serif; cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text); transition: all 0.15s; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--violet)); border: none; color: #fff; }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; position: relative; overflow: hidden; }
+  .stat::after { content: ''; position: absolute; top: -20px; right: -20px; width: 70px; height: 70px; border-radius: 50%; opacity: 0.12; }
+  .stat.s1::after { background: var(--accent); }
+  .stat.s2::after { background: var(--amber); }
+  .stat.s3::after { background: var(--green); }
+  .stat.s4::after { background: var(--violet); }
+  .stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stat-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .stat.s1 .stat-icon { background: var(--accent-bg); }
+  .stat.s2 .stat-icon { background: var(--amber-bg); }
+  .stat.s3 .stat-icon { background: var(--green-bg); }
+  .stat.s4 .stat-icon { background: rgba(168,85,247,0.12); }
+  .stat-trend { font-size: 11px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 6px; }
+  .trend-up { color: var(--green); background: var(--green-bg); }
+  .trend-dn { color: var(--red); background: var(--red-bg); }
+  .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -0.6px; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* AI ASSISTANT */
+  .ai-panel { background: linear-gradient(135deg, var(--surface) 0%, rgba(99,102,241,0.07) 100%); border: 1px solid rgba(99,102,241,0.25); border-radius: var(--radius); padding: 18px 20px; }
+  .ai-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ai-orb { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--accent2), var(--violet)); animation: float 3s ease-in-out infinite; box-shadow: 0 0 16px rgba(129,140,248,0.5); }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  .ai-title { font-size: 14px; font-weight: 600; }
+  .ai-title span { color: var(--accent2); }
+  .ai-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { font-size: 12px; padding: 6px 12px; border-radius: 18px; background: var(--surface2); border: 1px solid var(--border); cursor: pointer; transition: all 0.15s; color: var(--muted); }
+  .chip:hover { border-color: var(--accent2); color: var(--accent2); background: var(--accent-bg); }
+  .ai-input-row { display: flex; gap: 8px; }
+  .ai-input { flex: 1; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 11px 14px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px; outline: none; }
+  .ai-input:focus { border-color: var(--accent2); }
+  .ai-input::placeholder { color: var(--muted2); }
+  .ai-out { margin-top: 14px; padding: 14px 16px; background: var(--bg2); border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13.5px; line-height: 1.65; display: none; max-height: 280px; overflow-y: auto; }
+  .ai-out.show { display: block; }
+  .ai-out strong { color: var(--accent2); }
+  .typing { display: inline-flex; gap: 4px; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: bounce 1s infinite; }
+  .typing span:nth-child(2){animation-delay:.15s} .typing span:nth-child(3){animation-delay:.3s}
+  @keyframes bounce { 0%,100%{transform:translateY(0);opacity:0.4} 50%{transform:translateY(-5px);opacity:1} }
+
+  /* KANBAN */
+  .kanban { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; align-items: start; }
+  .kcol { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-height: 120px; transition: background 0.15s; }
+  .kcol.drag-over { background: var(--surface2); border-color: var(--accent2); }
+  .kcol-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .kcol-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .kdot { width: 8px; height: 8px; border-radius: 50%; }
+  .kbadge { font-size: 11px; font-family: 'DM Mono', monospace; background: var(--bg2); padding: 2px 9px; border-radius: 10px; color: var(--muted); }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; padding: 13px; margin-bottom: 9px; cursor: grab; transition: all 0.15s; border-left: 3px solid transparent; }
+  .card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+  .card.dragging { opacity: 0.4; }
+  .card.p-haute { border-left-color: var(--red); }
+  .card.p-moyenne { border-left-color: var(--amber); }
+  .card.p-basse { border-left-color: var(--green); }
+  .card-title { font-size: 13.5px; font-weight: 500; margin-bottom: 9px; line-height: 1.4; }
+  .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 10px; padding: 3px 8px; border-radius: 5px; font-weight: 500; font-family: 'DM Mono', monospace; }
+  .tag-haute { background: var(--red-bg); color: var(--red); }
+  .tag-moyenne { background: var(--amber-bg); color: var(--amber); }
+  .tag-basse { background: var(--green-bg); color: var(--green); }
+  .tag-proj { background: var(--surface3); color: var(--muted); }
+  .tag-ai { background: linear-gradient(135deg, var(--accent-bg), rgba(168,85,247,0.15)); color: var(--accent2); border: 1px solid rgba(129,140,248,0.3); }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); }
+  .card-date { font-size: 10px; color: var(--muted2); font-family: 'DM Mono', monospace; display: flex; align-items: center; gap: 4px; }
+  .card-prog { display: flex; align-items: center; gap: 5px; }
+  .mini-bar { width: 40px; height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+  .mini-bar > div { height: 100%; background: var(--accent); border-radius: 2px; }
+
+  /* GANTT / TIMELINE */
+  .gantt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; overflow-x: auto; }
+  .gantt-grid { display: grid; gap: 2px; min-width: 700px; }
+  .gantt-row { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; padding: 7px 0; }
+  .gantt-task { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gantt-track { position: relative; height: 26px; background: var(--bg2); border-radius: 7px; }
+  .gantt-bar { position: absolute; height: 100%; border-radius: 7px; display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #fff; font-weight: 500; overflow: hidden; transition: all 0.3s; }
+  .gantt-header { display: grid; grid-template-columns: 200px 1fr; gap: 12px; margin-bottom: 10px; }
+  .gantt-weeks { display: grid; grid-template-columns: repeat(8,1fr); font-size: 10px; color: var(--muted2); font-family: 'DM Mono', monospace; }
+
+  /* CHARTS */
+  .charts-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .chart-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .chart-box { position: relative; height: 220px; }
+
+  /* LIST VIEW */
+  .list-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .lrow { display: grid; grid-template-columns: 40px 1fr 130px 110px 100px 110px; gap: 12px; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); font-size: 13px; transition: background 0.12s; }
+  .lrow:last-child { border-bottom: none; }
+  .lrow:hover { background: var(--surface2); }
+  .lrow.lhead { background: var(--bg2); font-size: 11px; color: var(--muted2); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .check { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.15s; }
+  .check.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .ltitle { font-weight: 500; }
+  .ltitle.done { text-decoration: line-through; color: var(--muted2); }
+
+  /* MODAL */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 18px; padding: 28px; width: 500px; max-width: 95vw; animation: rise 0.22s ease; max-height: 90vh; overflow-y: auto; }
+  @keyframes rise { from{transform:translateY(24px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal h2 { font-size: 18px; margin-bottom: 22px; font-weight: 600; }
+  .fg { margin-bottom: 15px; }
+  .fl { font-size: 12px; color: var(--muted); margin-bottom: 7px; display: block; font-family: 'DM Mono', monospace; }
+  .fi, .fs, .ft { width: 100%; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 13px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px; outline: none; transition: border-color 0.15s; }
+  .fi:focus, .fs:focus, .ft:focus { border-color: var(--accent2); }
+  .fs option { background: var(--surface); }
+  .ft { resize: vertical; min-height: 70px; }
+  .modal-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px; padding: 14px 18px; font-size: 13px; z-index: 300; display: flex; align-items: center; gap: 10px; transform: translateY(120px); transition: transform 0.3s; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  .toast.show { transform: translateY(0); }
+  .toast-ic { width: 24px; height: 24px; border-radius: 7px; background: var(--green-bg); color: var(--green); display: flex; align-items: center; justify-content: center; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 1100px) { .charts-grid { grid-template-columns: 1fr; } .stats-grid { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo-wrap">
+    <div class="logo-mark">P</div>
+    <div class="logo-text">Plan<span>IA</span> Pro</div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-view="dashboard" onclick="switchView('dashboard')">◧ Dashboard</div>
+    <div class="nav-tab" data-view="kanban" onclick="switchView('kanban')">▦ Kanban</div>
+    <div class="nav-tab" data-view="timeline" onclick="switchView('timeline')">▭ Timeline</div>
+    <div class="nav-tab" data-view="list" onclick="switchView('list')">☰ Liste</div>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div> IA en ligne</div>
+    <div class="avatar" id="avatar">U</div>
+  </div>
+</nav>
+
+<div class="app">
+  <aside>
+    <div class="side-label">Vue rapide</div>
+    <div class="side-item active"><span class="ic">📊</span> Tout le projet <span class="cnt" id="sc-all">0</span></div>
+    <div class="side-item"><span class="ic">🔥</span> Urgent <span class="cnt" id="sc-urgent">0</span></div>
+    <div class="side-item"><span class="ic">🤖</span> Généré par IA <span class="cnt" id="sc-ai">0</span></div>
+
+    <div class="side-label">Projets</div>
+    <div class="side-item" onclick="filterProj('Planification')"><span class="proj-dot" style="background:var(--accent)"></span> Planification</div>
+    <div class="side-item" onclick="filterProj('Développement')"><span class="proj-dot" style="background:var(--cyan)"></span> Développement</div>
+    <div class="side-item" onclick="filterProj('Intelligence IA')"><span class="proj-dot" style="background:var(--violet)"></span> Intelligence IA</div>
+    <div class="side-item" onclick="filterProj(null)"><span class="proj-dot" style="background:var(--muted2)"></span> Tous les projets</div>
+
+    <div class="side-label">Équipe</div>
+    <div class="side-item"><span class="ic">👤</span> Moi (Chef projet)</div>
+    <div class="side-item"><span class="ic">👥</span> 3 collaborateurs</div>
+
+    <div style="margin-top:auto;padding:14px 11px;background:var(--surface);border-radius:var(--radius-sm);font-size:12px;color:var(--muted)">
+      <div style="color:var(--accent2);font-weight:600;margin-bottom:4px">💡 Astuce IA</div>
+      Demandez à l'IA de planifier votre semaine automatiquement.
+    </div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Tableau de bord</div>
+          <div class="page-sub" id="dash-date"></div>
+        </div>
+        <div class="head-actions">
+          <button class="btn" onclick="openModal()">＋ Tâche</button>
+          <button class="btn btn-primary" onclick="aiGenerate()">✨ Planifier avec l'IA</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat s1">
+          <div class="stat-top"><div class="stat-icon">📋</div><div class="stat-trend trend-up" id="t-total">+0</div></div>
+          <div class="stat-value" id="v-total">0</div><div class="stat-label">Tâches totales</div>
+        </div>
+        <div class="stat s2">
+          <div class="stat-top"><div class="stat-icon">⏳</div><div class="stat-trend trend-up" id="t-doing">0</div></div>
+          <div class="stat-value" id="v-doing">0</div><div class="stat-label">En cours</div>
+        </div>
+        <div class="stat s3">
+          <div class="stat-top"><div class="stat-icon">✅</div><div class="stat-trend trend-up" id="t-done">0</div></div>
+          <div class="stat-value" id="v-done">0</div><div class="stat-label">Terminées</div>
+        </div>
+        <div class="stat s4">
+          <div class="stat-top"><div class="stat-icon">🎯</div><div class="stat-trend trend-up" id="t-pct">0%</div></div>
+          <div class="stat-value" id="v-pct">0%</div><div class="stat-label">Avancement global</div>
+        </div>
+      </div>
+
+      <div class="ai-panel">
+        <div class="ai-head">
+          <div class="ai-orb"></div>
+          <div class="ai-title">Assistant <span>IA Claude</span> — posez n'importe quelle question</div>
+        </div>
+        <div class="ai-chips">
+          <div class="chip" onclick="quickAsk('Résume l\'état de mon projet et donne 3 recommandations')">📈 Analyser mon projet</div>
+          <div class="chip" onclick="quickAsk('Quelles tâches dois-je prioriser cette semaine ?')">🎯 Prioriser ma semaine</div>
+          <div class="chip" onclick="quickAsk('Identifie les risques de retard dans mon planning')">⚠️ Détecter les risques</div>
+          <div class="chip" onclick="quickAsk('Rédige un rapport d\'avancement professionnel')">📝 Rédiger un rapport</div>
+        </div>
+        <div class="ai-input-row">
+          <input class="ai-input" id="ai-in" placeholder="Demandez à l'IA d'organiser, analyser ou planifier..." />
+          <button class="btn btn-primary" onclick="aiAsk()">Envoyer ↗</button>
+        </div>
+        <div class="ai-out" id="ai-out"></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Avancement hebdomadaire</h3>
+          <div class="sub">Tâches complétées sur les 6 dernières semaines</div>
+          <div class="chart-box"><canvas id="chartLine"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Répartition par statut</h3>
+          <div class="sub">Distribution actuelle des tâches</div>
+          <div class="chart-box"><canvas id="chartDonut"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KANBAN -->
+    <div class="view" id="view-kanban">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Tableau Kanban</div>
+          <div class="page-sub">Glissez-déposez les cartes entre les colonnes</div>
+        </div>
+        <div class="head-actions">
+          <button class="btn" onclick="openModal()">＋ Tâche</button>
+          <button class="btn btn-primary" onclick="aiGenerate()">✨ Générer avec l'IA</button>
+        </div>
+      </div>
+      <div class="kanban">
+        <div class="kcol" data-status="todo" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+          <div class="kcol-head"><div class="kcol-title"><div class="kdot" style="background:var(--muted)"></div> À faire</div><div class="kbadge" id="kb-todo">0</div></div>
+          <div id="kc-todo"></div>
+        </div>
+        <div class="kcol" data-status="doing" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+          <div class="kcol-head"><div class="kcol-title"><div class="kdot" style="background:var(--amber)"></div> En cours</div><div class="kbadge" id="kb-doing">0</div></div>
+          <div id="kc-doing"></div>
+        </div>
+        <div class="kcol" data-status="done" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+          <div class="kcol-head"><div class="kcol-title"><div class="kdot" style="background:var(--green)"></div> Terminé</div><div class="kbadge" id="kb-done">0</div></div>
+          <div id="kc-done"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="view" id="view-timeline">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Timeline / Gantt</div>
+          <div class="page-sub">Vue chronologique du planning de projet</div>
+        </div>
+        <button class="btn btn-primary" onclick="aiAsk('Optimise mon planning pour éviter les conflits de dates')">✨ Optimiser le planning</button>
+      </div>
+      <div class="gantt">
+        <div class="gantt-header">
+          <div style="font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace">TÂCHE</div>
+          <div class="gantt-weeks"><span>S1</span><span>S2</span><span>S3</span><span>S4</span><span>S5</span><span>S6</span><span>S7</span><span>S8</span></div>
+        </div>
+        <div class="gantt-grid" id="gantt-body"></div>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <div class="view" id="view-list">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Liste des tâches</div>
+          <div class="page-sub">Vue détaillée — cochez pour terminer</div>
+        </div>
+        <button class="btn" onclick="openModal()">＋ Tâche</button>
+      </div>
+      <div class="list-table">
+        <div class="lrow lhead">
+          <div></div><div>Tâche</div><div>Projet</div><div>Priorité</div><div>Échéance</div><div>Statut</div>
+        </div>
+        <div id="list-body"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Nouvelle tâche</h2>
+    <div class="fg"><label class="fl">Titre</label><input class="fi" id="f-title" placeholder="Ex: Rédiger le rapport mensuel"></div>
+    <div class="fg"><label class="fl">Description</label><textarea class="ft" id="f-desc" placeholder="Détails..."></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="fg"><label class="fl">Statut</label><select class="fs" id="f-status"><option value="todo">À faire</option><option value="doing">En cours</option><option value="done">Terminé</option></select></div>
+      <div class="fg"><label class="fl">Priorité</label><select class="fs" id="f-prio"><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="fg"><label class="fl">Projet</label><select class="fs" id="f-project"><option>Planification</option><option>Développement</option><option>Intelligence IA</option></select></div>
+      <div class="fg"><label class="fl">Échéance</label><input class="fi" type="date" id="f-date"></div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="addTask()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-ic">✓</div><span id="toast-msg"></span></div>
+
+<script>
+let tasks = [
+  {id:1,title:"Configurer les outils de planification",desc:"Trello, Asana, MS Project",status:"done",prio:"haute",project:"Planification",start:0,dur:1,date:"2025-06-01",progress:100,ai:false},
+  {id:2,title:"Réunion de cadrage client",desc:"Définir les besoins",status:"done",prio:"haute",project:"Planification",start:0,dur:1,date:"2025-06-02",progress:100,ai:false},
+  {id:3,title:"Élaborer le diagramme de Gantt",desc:"Toutes les phases",status:"done",prio:"moyenne",project:"Planification",start:1,dur:1,date:"2025-06-05",progress:100,ai:false},
+  {id:4,title:"Développer le tableau de bord",desc:"Interface React",status:"doing",prio:"haute",project:"Développement",start:1,dur:2,date:"2025-06-12",progress:60,ai:false},
+  {id:5,title:"Intégrer l'API Claude IA",desc:"Connexion à l'assistant intelligent",status:"doing",prio:"haute",project:"Intelligence IA",start:2,dur:2,date:"2025-06-14",progress:40,ai:true},
+  {id:6,title:"Automatiser les rapports Python",desc:"Génération auto hebdo",status:"todo",prio:"moyenne",project:"Développement",start:3,dur:2,date:"2025-06-18",progress:0,ai:false},
+  {id:7,title:"Rédiger rapport d'avancement",desc:"Synthèse mensuelle",status:"todo",prio:"moyenne",project:"Planification",start:4,dur:1,date:"2025-06-20",progress:0,ai:false},
+  {id:8,title:"Tester le modèle de prédiction IA",desc:"Validation des résultats",status:"todo",prio:"basse",project:"Intelligence IA",start:5,dur:2,date:"2025-06-25",progress:0,ai:true},
+  {id:9,title:"Former l'équipe aux outils",desc:"Session pratique",status:"todo",prio:"basse",project:"Planification",start:6,dur:1,date:"2025-06-28",progress:0,ai:false},
+];
+let nextId = 10;
+let projFilter = null;
+let chartLine, chartDonut;
+
+const projColor = {'Planification':'var(--accent)','Développement':'var(--cyan)','Intelligence IA':'var(--violet)'};
+const projHex = {'Planification':'#6366f1','Développement':'#06b6d4','Intelligence IA':'#a855f7'};
+
+function visible() { return projFilter ? tasks.filter(t=>t.project===projFilter) : tasks; }
+
+function renderKanban() {
+  const v = visible();
+  ['todo','doing','done'].forEach(s => {
+    const list = v.filter(t=>t.status===s);
+    document.getElementById('kc-'+s).innerHTML = list.map(cardHTML).join('') || `<div style="font-size:12px;color:var(--muted2);text-align:center;padding:16px 0">Aucune tâche</div>`;
+    document.getElementById('kb-'+s).textContent = list.length;
+  });
+}
+
+function cardHTML(t) {
+  const ai = t.ai ? `<span class="tag tag-ai">✨ IA</span>` : '';
+  const d = t.date ? t.date.split('-').slice(1).reverse().join('/') : '—';
+  return `<div class="card p-${t.prio}" draggable="true" ondragstart="dragStart(event,${t.id})" ondragend="dragEnd(event)" onclick="editTask(${t.id})">
+    <div class="card-title">${t.title}</div>
+    <div class="card-meta">
+      <span class="tag tag-${t.prio}">${t.prio}</span>
+      <span class="tag tag-proj">${t.project}</span>${ai}
+    </div>
+    <div class="card-foot">
+      <span class="card-date">📅 ${d}</span>
+      <div class="card-prog"><div class="mini-bar"><div style="width:${t.progress}%"></div></div><span style="font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace">${t.progress}%</span></div>
+    </div>
+  </div>`;
+}
+
+function renderStats() {
+  const total = tasks.length;
+  const doing = tasks.filter(t=>t.status==='doing').length;
+  const done = tasks.filter(t=>t.status==='done').length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('v-total').textContent = total;
+  document.getElementById('v-doing').textContent = doing;
+  document.getElementById('v-done').textContent = done;
+  document.getElementById('v-pct').textContent = pct+'%';
+  document.getElementById('t-pct').textContent = pct+'%';
+  document.getElementById('t-total').textContent = '+'+total;
+  document.getElementById('t-doing').textContent = doing+' actives';
+  document.getElementById('t-done').textContent = '+'+done;
+  document.getElementById('sc-all').textContent = total;
+  document.getElementById('sc-urgent').textContent = tasks.filter(t=>t.prio==='haute'&&t.status!=='done').length;
+  document.getElementById('sc-ai').textContent = tasks.filter(t=>t.ai).length;
+}
+
+function renderGantt() {
+  const v = visible();
+  document.getElementById('gantt-body').innerHTML = v.map(t => {
+    const left = (t.start/8)*100;
+    const width = (t.dur/8)*100;
+    const col = projHex[t.project];
+    return `<div class="gantt-row">
+      <div class="gantt-task" title="${t.title}">${t.title}</div>
+      <div class="gantt-track">
+        <div class="gantt-bar" style="left:${left}%;width:${width}%;background:${col};opacity:${t.status==='done'?0.5:1}">${t.progress}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderList() {
+  const v = visible();
+  document.getElementById('list-body').innerHTML = v.map(t => {
+    const done = t.status==='done';
+    const d = t.date ? t.date.split('-').slice(1).reverse().join('/') : '—';
+    const statusLabel = {todo:'À faire',doing:'En cours',done:'Terminé'}[t.status];
+    const statusCol = {todo:'var(--muted)',doing:'var(--amber)',done:'var(--green)'}[t.status];
+    return `<div class="lrow">
+      <div class="check ${done?'done':''}" onclick="toggleDone(${t.id})">${done?'✓':''}</div>
+      <div class="ltitle ${done?'done':''}">${t.title} ${t.ai?'<span class="tag tag-ai" style="margin-left:6px">✨</span>':''}</div>
+      <div><span class="tag tag-proj">${t.project}</span></div>
+      <div><span class="tag tag-${t.prio}">${t.prio}</span></div>
+      <div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">${d}</div>
+      <div style="color:${statusCol};font-size:12px;font-weight:500">● ${statusLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCharts() {
+  const done = tasks.filter(t=>t.status==='done').length;
+  const doing = tasks.filter(t=>t.status==='doing').length;
+  const todo = tasks.filter(t=>t.status==='todo').length;
+
+  if (chartDonut) chartDonut.destroy();
+  chartDonut = new Chart(document.getElementById('chartDonut'), {
+    type:'doughnut',
+    data:{labels:['Terminé','En cours','À faire'],datasets:[{data:[done,doing,todo],backgroundColor:['#10d9a0','#f59e0b','#5c6280'],borderWidth:0}]},
+    options:{cutout:'68%',plugins:{legend:{position:'bottom',labels:{color:'#858bab',font:{family:'Sora',size:12},padding:14,usePointStyle:true}}}}
+  });
+
+  if (chartLine) chartLine.destroy();
+  chartLine = new Chart(document.getElementById('chartLine'), {
+    type:'line',
+    data:{labels:['S1','S2','S3','S4','S5','S6'],datasets:[{label:'Complétées',data:[2,3,2,4,5,done],borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.12)',fill:true,tension:0.4,pointBackgroundColor:'#818cf8',pointRadius:4}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#5c6280',font:{family:'DM Mono'}}},x:{grid:{display:false},ticks:{color:'#5c6280',font:{family:'DM Mono'}}}}}
+  });
+}
+
+function renderAll() { renderKanban(); renderStats(); renderGantt(); renderList(); }
+
+/* DRAG & DROP */
+let dragId = null;
+function dragStart(e,id){ dragId=id; e.target.classList.add('dragging'); }
+function dragEnd(e){ e.target.classList.remove('dragging'); }
+function allowDrop(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(e){ e.currentTarget.classList.remove('drag-over'); }
+function drop(e){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const ns = e.currentTarget.dataset.status;
+  const t = tasks.find(x=>x.id===dragId);
+  if(t){ t.status=ns; if(ns==='done')t.progress=100; else if(ns==='doing'&&t.progress===0)t.progress=30; renderAll(); renderCharts(); }
+}
+
+function toggleDone(id){
+  const t=tasks.find(x=>x.id===id);
+  if(t){ t.status = t.status==='done'?'todo':'done'; t.progress = t.status==='done'?100:0; renderAll(); renderCharts(); }
+}
+
+function editTask(id){ /* clic carte = info, géré par drag */ }
+
+/* VIEWS */
+function switchView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelector(`.nav-tab[data-view="${v}"]`).classList.add('active');
+  if(v==='dashboard') renderCharts();
+}
+
+function filterProj(p){ projFilter=p; renderAll(); toast(p?('Filtré : '+p):'Tous les projets'); }
+
+/* MODAL */
+function openModal(){ document.getElementById('overlay').classList.add('open'); }
+function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+function addTask(){
+  const title=document.getElementById('f-title').value.trim();
+  if(!title) return;
+  tasks.push({id:nextId++,title,desc:document.getElementById('f-desc').value,status:document.getElementById('f-status').value,prio:document.getElementById('f-prio').value,project:document.getElementById('f-project').value,start:Math.floor(Math.random()*6),dur:1,date:document.getElementById('f-date').value,progress:0,ai:false});
+  document.getElementById('f-title').value='';document.getElementById('f-desc').value='';
+  closeModal(); renderAll(); renderCharts(); toast('Tâche créée');
+}
+
+/* TOAST */
+function toast(msg){
+  document.getElementById('toast-msg').textContent=msg;
+  const t=document.getElementById('toast'); t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* AI */
+function quickAsk(q){ document.getElementById('ai-in').value=q; aiAsk(); }
+
+async function aiAsk(forced){
+  const prompt = forced || document.getElementById('ai-in').value.trim();
+  if(!prompt) return;
+  switchView('dashboard');
+  const out=document.getElementById('ai-out');
+  out.className='ai-out show';
+  out.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1024,
+        system:`Tu es un assistant expert en gestion de projet et planification. Voici les tâches actuelles du projet: ${JSON.stringify(tasks.map(t=>({titre:t.title,statut:t.status,priorité:t.prio,projet:t.project,échéance:t.date})))}. Réponds en français, de manière concise, structurée et professionnelle. Utilise **gras** pour les points clés.`,
+        messages:[{role:"user",content:prompt}]})
+    });
+    const data=await res.json();
+    let text=data.content?.map(c=>c.text||'').join('')||"Réponse indisponible.";
+    out.innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  }catch(e){ out.innerHTML="⚠️ Erreur de connexion à l'IA."; }
+}
+
+async function aiGenerate(){
+  switchView('dashboard');
+  const out=document.getElementById('ai-out');
+  out.className='ai-out show';
+  out.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1024,
+        system:`Tu génères des tâches de planification de projet. Tâches existantes: ${JSON.stringify(tasks.map(t=>t.title))}. Génère exactement 3 nouvelles tâches pertinentes et complémentaires. Réponds UNIQUEMENT avec un JSON array, aucun autre texte: [{"title":"...","prio":"haute|moyenne|basse","project":"Planification|Développement|Intelligence IA"}]`,
+        messages:[{role:"user",content:"Génère 3 nouvelles tâches intelligentes pour faire avancer mon projet."}]})
+    });
+    const data=await res.json();
+    let text=data.content?.map(c=>c.text||'').join('')||'[]';
+    const clean=text.replace(/```json|```/g,'').trim();
+    const arr=JSON.parse(clean);
+    arr.forEach(t=>tasks.push({id:nextId++,title:t.title,desc:"Généré par l'IA",status:"todo",prio:t.prio||"moyenne",project:t.project||"Planification",start:Math.floor(Math.random()*6),dur:1,date:"",progress:0,ai:true}));
+    renderAll(); renderCharts();
+    out.innerHTML=`✨ <strong>${arr.length} tâches générées par l'IA</strong> et ajoutées à votre planning. Consultez le Kanban ou la Timeline pour les organiser.`;
+    toast(arr.length+' tâches IA ajoutées');
+  }catch(e){ out.innerHTML="⚠️ Erreur lors de la génération."; }
+}
+
+/* INIT */
+document.getElementById('ai-in').addEventListener('keydown',e=>{if(e.key==='Enter')aiAsk();});
+document.getElementById('overlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+const now=new Date();
+document.getElementById('dash-date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('f-date').valueAsDate=now;
+renderAll();
+renderCharts();
+</script>
+</body>
+</html>
